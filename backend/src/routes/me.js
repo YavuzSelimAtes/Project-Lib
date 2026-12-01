@@ -133,7 +133,7 @@ export default async function routes(app) {
     return {
       monthly_pages: g?.monthly_pages ?? 0,
       yearly_books: g?.yearly_books ?? 0,
-      month_pages: db.prepare('SELECT COALESCE(SUM(pages_read),0) s FROM reading_logs WHERE user_id=? AND date>=? AND date<=?').get(me.id, `${month}-01`, today).s + prePagesBetween(db, me.id, `${month}-01`, today),
+      month_pages: Math.max(0, db.prepare('SELECT COALESCE(SUM(pages_read),0) s FROM reading_logs WHERE user_id=? AND date>=? AND date<=?').get(me.id, `${month}-01`, today).s + prePagesBetween(db, me.id, `${month}-01`, today)), // duzeltme (eksi) satirlari okunan sayfayi 0'in altina dusurmez
       year_books: db.prepare("SELECT COUNT(*) c FROM entries WHERE user_id=? AND type='book' AND status='bitti' AND end_date>=? AND end_date<=?").get(me.id, `${year}-01-01`, today).c,
     };
   };
@@ -183,7 +183,7 @@ export default async function routes(app) {
     return {
       year,
       finished: { total: fin.length, books: count('book'), movies: count('movie'), series: count('series') },
-      total_pages: pages + prePagesBetween(db, me.id, from, to),
+      total_pages: Math.max(0, pages + prePagesBetween(db, me.id, from, to)),
       longest_streak: longest,
       best_month: best,
       avg_rating: rated.length ? Math.round((rated.reduce((s, r) => s + r.rating, 0) / rated.length) * 10) / 10 : null,

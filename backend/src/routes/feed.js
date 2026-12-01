@@ -31,7 +31,7 @@ export default async function routes(app) {
          OR (e.type IN ('book','series') AND e.status='bitti' AND e.end_date>=?)
          OR (e.type='movie' AND e.status='bitti' AND e.created_at>=?))${vis}`).all(doneFrom, movieFrom, groupId || me.id);
     const pagesToday = db.prepare('SELECT entry_id, SUM(pages_read) p FROM reading_logs WHERE date=? GROUP BY entry_id').all(today).filter((r) => entries.some((e) => e.id === r.entry_id));
-    const ptMap = new Map(pagesToday.map((r) => [r.entry_id, r.p]));
+    const ptMap = new Map(pagesToday.map((r) => [r.entry_id, Math.max(0, r.p)]));
     // tebrik sayisi: yalniz bu kapsamdaki kisilerden (grup uyeleri / kendim)
     const cg = new Map(db.prepare(`SELECT entry_id, COUNT(*) n, SUM(sender_id=?) mine FROM congrats WHERE ${groupId ? 'sender_id IN (SELECT user_id FROM group_members WHERE group_id=?)' : 'sender_id=?'} GROUP BY entry_id`).all(me.id, groupId || me.id).map((r) => [r.entry_id, r]));
     const byUser = new Map(users.map((u) => [u.id, []]));
