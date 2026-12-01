@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { norm } from './services/sources.js';
 import { createManager } from './groups.js';
 import { syncReadPosts } from './services/posts.js';
+import { shaveLogs } from './services/logshave.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_DIR = path.resolve(__dirname, '..', 'data');
@@ -513,6 +514,16 @@ function migrate(db) {
   if (!db.prepare("SELECT 1 FROM meta WHERE key='posts_sync_v1'").get()) {
     for (const e of db.prepare("SELECT * FROM entries WHERE type='book'").all()) syncReadPosts(db, e);
     db.prepare("INSERT OR REPLACE INTO meta (key,value) VALUES ('posts_sync_v1', ?)").run(new Date().toISOString());
+  }
+  // Eski eksi (duzeltme) satirlari bir kez kaldirilir: dusen sayfa onceki gunlerden alinir (min 0); sonra gundem takvime esitlenir
+  if (!db.prepare("SELECT 1 FROM meta WHERE key='no_negative_logs_v1'").get()) {
+    for (const r of db.prepare('SELECT * FROM reading_logs WHERE pages_read<0 ORDER BY id').all()) {
+      const e = db.prepare('SELECT * FROM entries WHERE id=?').get(r.entry_id);
+      db.prepare('DELETE FROM reading_logs WHERE id=?').run(r.id);
+      if (e) shaveLogs(db, e, -r.pages_read, r.date, { baseFirst: true });
+    }
+    for (const e of db.prepare("SELECT * FROM entries WHERE type='book'").all()) syncReadPosts(db, e);
+    db.prepare("INSERT OR REPLACE INTO meta (key,value) VALUES ('no_negative_logs_v1', ?)").run(new Date().toISOString());
   }
   // Kiril basliklar da aranabilsin diye arama alani (norm) bir kez yeniden hesaplanir
   if (!db.prepare("SELECT 1 FROM meta WHERE key='norm_v2'").get()) {

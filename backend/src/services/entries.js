@@ -3,6 +3,7 @@ import { catalogOut } from './catalog.js';
 import { viewerGroups, commentVisibleSql, ratingVisibleSql } from '../groups.js';
 import { editionBrief, getEdition } from './editions.js';
 import { seriesExtras } from './seasons.js';
+import { shaveLogs } from './logshave.js';
 
 export const getEntry = (db, id) => db.prepare('SELECT * FROM entries WHERE id=?').get(id);
 
@@ -139,11 +140,8 @@ export function applyProgress(db, e, currentPage, date, { estimate = false } = {
       estimated = !!est;
     }
   } else if (delta < 0) {
-    // Duzeltme: onay (confirm) route'ta istenir. Gecmis log'lar SILINMEZ; o gunun satirina negatif fark yazilir
-    // (yazim hatasini sonra duzeltmek net sonucu bozmaz).
-    const row = db.prepare('SELECT * FROM reading_logs WHERE entry_id=? AND date=?').get(e.id, date);
-    if (row) db.prepare('UPDATE reading_logs SET pages_read=pages_read+?, page_to=? WHERE id=?').run(delta, currentPage, row.id);
-    else db.prepare('INSERT INTO reading_logs (entry_id,user_id,date,page_from,page_to,pages_read,estimated) VALUES (?,?,?,?,?,?,0)').run(e.id, e.user_id, date, e.current_page, currentPage, delta);
+    // Duzeltme: onay (confirm) route'ta istenir. Eksi satir YAZILMAZ; dusen sayfa en yeni gunlerden alinir (min 0)
+    shaveLogs(db, e, -delta, date);
   }
   let status = e.status;
   let start = e.start_date;
