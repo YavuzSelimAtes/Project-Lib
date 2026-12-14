@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.js';
 import { Avatar, Empty, ErrorBox, Modal, PageHead, Skeleton, useAsync } from '../ui.jsx';
-import { DECKS, GRADES, deckStats, fmtWait, newToday, scan, sched, statusOf } from '../ydsSrs.js';
+import { DECKS, GRADES, daysUntil, deckStats, fmtWait, newToday, project, recentPace, scan, sched, statusOf } from '../ydsSrs.js';
 
 const TABS = [['', 'Çalış'], ['liste', 'Liste'], ['liderlik', 'Liderlik'], ['ayarlar', 'Ayarlar']];
 const DEFAULT_CFG = { deck: '1', newPer: 20, dir: 'en', auto: '0' };
@@ -248,6 +248,7 @@ function Study({ deck, S, cfg, saveCfg, putCard, showToast, histRef }) {
         <p className="small muted yds-keys">Klavye: Boşluk = cevabı göster · 1 Tekrar · 2 Zor · 3 İyi · 4 Kolay · B = biliyorum · Z = önceki kelime · S = seslendir</p>
       </div>
       <aside className="yds-side">
+        <ExamPlan deck={deck} S={S} cfg={cfg} saveCfg={saveCfg} nowPct={st.pct} />
         <div className="card">
           <h3>Bu destede öğrenilen</h3>
           <div className="yds-big">%{pct}</div>
@@ -269,6 +270,69 @@ function Study({ deck, S, cfg, saveCfg, putCard, showToast, histRef }) {
           Kelimeler sınavlarda en çok geçenden en aza doğru gelir. Bilmediğin kelime birkaç dakika içinde tekrar sorulur; bildiklerinin aralığı her doğru cevapta uzar (1 gün, 3 gün, 1 hafta, 3 hafta…). Zaten bildiğin kelimeye “Biliyorum” de, bir daha sorulmaz.
         </div>
       </aside>
+    </div>
+  );
+}
+
+const fmtPct = (p) => (p < 10 ? p.toFixed(1).replace('.', ',') : String(Math.round(p)));
+const fmtExam = (d) => new Date(d + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+// Sinav tarihi + "bu hizla sinava kadar" tahmini (kelimeler siklik sirasiyla geldigi icin kapsam hizla artar)
+function ExamPlan({ deck, S, cfg, saveCfg, nowPct }) {
+  const [edit, setEdit] = useState(false);
+  const days = daysUntil(cfg.exam);
+  const input = (
+    <div className="yds-exam-in">
+      <input type="date" min={localToday()} value={cfg.exam || ''} aria-label="Sınav tarihi"
+        onChange={(e) => { saveCfg({ exam: e.target.value || null }); if (e.target.value) setEdit(false); }} />
+      {cfg.exam && <button className="btn small ghost" onClick={() => { saveCfg({ exam: null }); setEdit(false); }}>Kaldır</button>}
+    </div>
+  );
+  if (!cfg.exam || edit) {
+    return (
+      <div className="card yds-exam">
+        <h3>Sınav tarihin ne zaman?</h3>
+        <p className="small muted">Tarihi girersen, bu hızla sınava kadar kaç kelime öğreneceğini ve sınavdaki kelimelerin ne kadarını tanıyacağını gösteririm.</p>
+        {input}
+      </div>
+    );
+  }
+  if (days <= 0) {
+    return (
+      <div className="card yds-exam">
+        <h3>{days === 0 ? 'Sınav bugün, başarılar!' : 'Sınav tarihi geçti'}</h3>
+        <p className="small muted">{fmtExam(cfg.exam)} · Şu an bu destenin %{fmtPct(nowPct)}'ini biliyorsun.</p>
+        <button className="btn small ghost" onClick={() => setEdit(true)}>Yeni tarih gir</button>
+      </div>
+    );
+  }
+  const plan = project(deck, S, cfg.newPer, days);
+  const pace = recentPace(S);
+  const paced = pace > 0 && Math.abs(pace - cfg.newPer) >= 1 ? project(deck, S, pace, days) : null;
+  const Row = ({ label, p }) => (
+    <div className="yds-proj">
+      <div className="yds-proj-h"><span>{label}</span><b>%{fmtPct(p.pct)}</b></div>
+      <div className="yds-track yds-track2">
+        <i style={{ width: p.pct + '%' }} />
+        <i className="now" style={{ width: nowPct + '%' }} />
+      </div>
+      <div className="small muted">{p.all ? `Sınava kadar destenin tamamı (${p.n} kelime) biter` : `Sınavda ${p.words.toLocaleString('tr')} kelime bilirsin (+${p.add.toLocaleString('tr')})`}</div>
+    </div>
+  );
+  return (
+    <div className="card yds-exam">
+      <div className="yds-exam-top">
+        <div className="yds-big">{days}</div>
+        <div>
+          <b>gün kaldı</b>
+          <div className="small muted">{fmtExam(cfg.exam)} · <button className="link-btn" onClick={() => setEdit(true)}>değiştir</button></div>
+        </div>
+      </div>
+      <p className="small">Şu an bu destenin <b>%{fmtPct(nowPct)}</b>'ini biliyorsun. Sınava kadar böyle devam edersen:</p>
+      <Row label={`Günde ${cfg.newPer} yeni kelimeyle`} p={plan} />
+      {paced && <Row label={`Son günlerdeki hızınla (günde ~${Math.round(pace)})`} p={paced} />}
+      <p className="small muted" style={{ margin: 0 }}>Yüzde, sınavlardaki kelime geçişlerinden kaçını tanıyacağını gösterir. Kelimeler en sık geçenden başladığı için ilk günler daha çok kazandırır.</p>
     </div>
   );
 }
@@ -467,6 +531,11 @@ function Settings({ cfg, saveCfg, S, setS, showToast }) {
         <input type="number" min="0" max="500" step="5" value={cfg.newPer}
           onChange={(e) => saveCfg({ newPer: Math.max(0, Math.min(500, Number(e.target.value) || 0)) })} />
         <span className="small muted">Her gün en fazla bu kadar yeni kelime gelir. Tekrarlar sınırsızdır.</span>
+      </label>
+      <label>
+        <b>Sınav tarihi</b>
+        <input type="date" min={localToday()} value={cfg.exam || ''} onChange={(e) => saveCfg({ exam: e.target.value || null })} />
+        <span className="small muted">Çalış ekranında sınava kaç gün kaldığını ve bu hızla neyi bileceğini gösterir.</span>
       </label>
       <label>
         <b>Kart yönü</b>

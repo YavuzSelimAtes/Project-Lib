@@ -1020,3 +1020,15 @@ i[data-style='leather'] { background-image: radial-gradient(rgba(0,0,0,.22) 1px,
 .yds-back { min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface-2); font-weight: 700; cursor: pointer; white-space: nowrap; }
 .yds-back:disabled { opacity: .45; cursor: default; }
 .yds-row2 .yds-know { grid-column: auto; }
+.yds-exam { display: grid; gap: 10px; }
+.yds-exam h3 { margin: 0; }
+.yds-exam p { margin: 0; }
+.yds-exam-in { display: flex; gap: 8px; align-items: center; }
+.yds-exam-top { display: flex; gap: 12px; align-items: center; }
+.yds-proj { display: grid; gap: 4px; }
+.yds-proj-h { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
+.yds-proj-h b { color: var(--accent); font-size: 1.1rem; }
+.yds-track2 { position: relative; margin-top: 0; }
+.yds-track2 i { position: absolute; left: 0; top: 0; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.yds-track2 i.now { background: var(--accent); }
+.link-btn { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: inherit; }

@@ -81,3 +81,45 @@ export function deckStats(deck, S) {
 }
 
 export const statusOf = (c) => (!c ? 'new' : c.k ? 'k' : c.s === 0 ? 'l' : 'r');
+
+// ---- Sinav tarihi tahmini ----
+const parseKey = (k) => { const [y, m, d] = String(k).split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+const todayStart = (now = Date.now()) => { const d = new Date(now); d.setHours(0, 0, 0, 0); return d.getTime(); };
+
+// Sinava kalan gun (bugun dahil, sinav gunu haric). exam: 'YYYY-MM-DD'
+export function daysUntil(exam, now = Date.now()) {
+  if (!exam || !/^\d{4}-\d{2}-\d{2}$/.test(exam)) return null;
+  return Math.round((parseKey(exam) - todayStart(now)) / DAY);
+}
+
+// Son 7 gunde (ya da calismaya baslayali beri, hangisi kisaysa) gunde ortalama yeni kelime
+export function recentPace(S, now = Date.now()) {
+  const t0 = todayStart(now);
+  let first = Infinity, n = 0;
+  for (const id in S) {
+    const f = S[id].f;
+    if (!f) continue;
+    const t = parseKey(f);
+    if (t < first) first = t;
+    if (t > t0 - 7 * DAY) n++;
+  }
+  if (first === Infinity) return 0;
+  const span = Math.min(7, Math.round((t0 - first) / DAY) + 1);
+  return n / span;
+}
+
+// Bugunden sinava kadar gunde perDay yeni kelime calisilirsa: kelimeler siklik sirasiyla gelir,
+// siradaki perDay*gun yeni kelimenin sinav gecisleri bugunku kapsama eklenir
+export function project(deck, S, perDay, days, now = Date.now()) {
+  let tot = 0, got = 0, have = 0;
+  const fresh = [];
+  for (const w of deck) {
+    tot += w.tot;
+    if (S[w.id]) { have++; got += w.tot; } else fresh.push(w);
+  }
+  const todayLeft = Math.max(0, perDay - newToday(S, now));
+  const add = Math.min(fresh.length, Math.max(0, Math.round(todayLeft + perDay * Math.max(0, days - 1))));
+  let gain = 0;
+  for (let i = 0; i < add; i++) gain += fresh[i].tot;
+  return { words: have + add, add, pct: tot ? ((got + gain) / tot) * 100 : 0, all: add >= fresh.length, n: deck.length };
+}
