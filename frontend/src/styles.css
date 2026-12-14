@@ -965,3 +965,72 @@ i[data-style='leather'] { background-image: radial-gradient(rgba(0,0,0,.22) 1px,
 .td-date { position: relative; font-weight: 800; padding: 8px 14px; border-radius: 999px; background: var(--card, #fff); border: 1px solid var(--line, #eee3d3); cursor: pointer; text-align: center; min-width: 150px; }
 .td-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .gd-line { display: block; }
+
+/* ---- YDS kelime tekrari ---- */
+.yds-deck { display: grid; gap: 2px; }
+.yds-deck select { width: auto; max-width: 100%; }
+.yds-stage { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--sp-4); align-items: start; }
+@media (max-width: 820px) { .yds-stage { grid-template-columns: minmax(0, 1fr); } }
+.yds-counts { display: flex; gap: var(--sp-4); margin-bottom: var(--sp-2); font-size: 0.9rem; color: var(--muted); }
+.yds-counts b { font-size: 1.3rem; margin-right: 2px; }
+.yds-counts .c-new { color: #4a78a8; } .yds-counts .c-lrn { color: var(--accent); } .yds-counts .c-rev { color: var(--ok); }
+.yds-card { padding: 0; min-height: min(58vh, 480px); display: flex; flex-direction: column; overflow: hidden; }
+.yds-card > .empty { margin: auto; }
+.yds-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.yds-st { margin-left: auto; font-weight: 800; }
+.yds-st-new { color: #4a78a8; } .yds-st-l { color: var(--accent); } .yds-st-r { color: var(--ok); }
+.yds-face { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 24px 16px; }
+.yds-word { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; font-size: clamp(2rem, 6vw, 3rem); font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+.yds-word-sm { font-size: clamp(1.6rem, 4.5vw, 2.3rem); }
+.yds-say { width: 44px; height: 44px; font-size: 1.1rem; }
+.yds-freq { width: min(340px, 100%); }
+.yds-track { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+.yds-track i { display: block; height: 100%; background: #4a78a8; border-radius: 4px; }
+.yds-ans { width: 100%; max-width: 520px; border-top: 2px dashed var(--line); margin-top: 12px; padding-top: 16px; display: grid; gap: 8px; }
+.yds-tr { font-size: clamp(1.3rem, 3.4vw, 1.8rem); font-weight: 800; color: var(--accent); }
+.yds-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+@media (max-width: 480px) { .yds-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.yds-show { grid-column: 1 / -1; min-height: 52px; font-size: 1.05rem; }
+.yds-g { min-height: 56px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface-2); font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.yds-g small { font-weight: 600; color: var(--muted); }
+.yds-g1 { border-color: var(--danger); color: var(--danger); }
+.yds-g3 { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.yds-g3 small { color: inherit; opacity: .85; }
+.yds-know { grid-column: 1 / -1; min-height: 44px; border-radius: 14px; border: 1.5px dashed var(--ok); background: none; color: var(--ok); font-weight: 700; cursor: pointer; }
+.yds-keys { text-align: center; }
+@media (hover: none) { .yds-keys { display: none; } }
+.yds-side { display: grid; gap: var(--sp-3); }
+.yds-side h3 { margin: 0 0 8px; font-size: 1rem; }
+.yds-big { font-size: 2.4rem; font-weight: 800; color: var(--accent); line-height: 1; }
+.yds-prow { display: grid; grid-template-columns: 96px minmax(0, 1fr) 44px; gap: 8px; align-items: center; font-size: 0.88rem; margin-bottom: 6px; }
+.yds-prow .yds-track { margin: 0; }
+.yds-prow span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.yds-list .lrow { flex-wrap: wrap; }
+.chip.yds-l { color: var(--accent); } .chip.yds-r { color: var(--ok); }
+.lrow.yds-me { background: var(--accent-soft); border-radius: 12px; padding-inline: 8px; }
+.yds-set { display: grid; gap: var(--sp-4); }
+.yds-set > label { display: grid; gap: 6px; }
+.yds-toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; display: flex; gap: 12px; align-items: center; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 0.9rem; max-width: calc(100vw - 32px); }
+.yds-toast button { border: 0; background: none; color: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; min-height: 32px; }
+@media (max-width: 640px) { .yds-card { min-height: 0; } .yds-face { padding: 18px 12px; } .yds-counts { margin-top: -4px; } }
+@media (min-width: 641px) { .yds-toast { bottom: 24px; } }
+.yds-counts { align-items: center; flex-wrap: wrap; }
+.yds-row2 { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.yds-row2-top { padding: 12px 16px 0; grid-template-columns: auto; }
+.yds-back { min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface-2); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.yds-back:disabled { opacity: .45; cursor: default; }
+.yds-row2 .yds-know { grid-column: auto; }
+.yds-exam { display: grid; gap: 10px; }
+.yds-exam h3 { margin: 0; }
+.yds-exam p { margin: 0; }
+.yds-exam-in { display: flex; gap: 8px; align-items: center; }
+.yds-exam-top { display: flex; gap: 12px; align-items: center; }
+.yds-proj { display: grid; gap: 4px; }
+.yds-proj-h { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
+.yds-proj-h b { color: var(--accent); font-size: 1.1rem; }
+.yds-track2 { position: relative; margin-top: 0; }
+.yds-track2 i { position: absolute; left: 0; top: 0; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.yds-track2 i.now { background: var(--accent); }
+.link-btn { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: inherit; }
+.yds-exam-pick { display: grid; gap: 8px; }
+.yds-exam-pick a { color: var(--accent); }

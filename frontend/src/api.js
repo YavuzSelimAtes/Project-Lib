@@ -123,6 +123,13 @@ export const api = {
   today: (group, date) => request('GET', `/today${qs({ group, date })}`),
   seriesDays: (id) => request('GET', `/entries/${id}/series-days`),
   addSeriesDay: (id, date, episodes) => request('POST', `/entries/${id}/series-days`, { date, episodes }),
+  ydsState: () => request('GET', '/yds/state'),
+  ydsSaveCard: (id, state, graded) => request('PUT', `/yds/cards/${encodeURIComponent(id)}`, { state, graded: !!graded }),
+  ydsDeleteCard: (id) => request('DELETE', `/yds/cards/${encodeURIComponent(id)}`),
+  ydsImport: (cards) => request('PUT', '/yds/cards', { cards }),
+  ydsReset: () => request('DELETE', '/yds/cards'),
+  ydsSaveSettings: (settings) => request('PUT', '/yds/settings', { settings }),
+  ydsLeaderboard: (group) => request('GET', '/yds/leaderboard' + qs({ group })),
   leaderboard: (kind, period, group) => request('GET', `/leaderboards/${kind}${qs({ period, group })}`),
 
   search: (q, type, lang) => request('GET', '/catalog/search' + qs({ q, type, lang })),

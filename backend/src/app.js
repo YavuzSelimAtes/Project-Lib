@@ -25,6 +25,7 @@ import pushRoutes from './routes/push.js';
 import feedbackRoutes from './routes/feedback.js';
 import storyRoutes from './routes/stories.js';
 import postRoutes from './routes/posts.js';
+import ydsRoutes from './routes/yds.js';
 import { initPush, startReminders } from './services/push.js';
 import { cleanupUnlisted } from './services/catalog.js';
 import { seedExtraDb, seedExtraCovers } from './services/seedExtra.js';
@@ -81,7 +82,7 @@ export async function buildApp({ logger = true } = {}) {
   });
 
   // Grup yonetici hesaplari okuyucu degildir: kayit/ilerleme/yorum/not/puan/hedef/istek yazma uclari reddedilir
-  const READER_WRITES = /^\/api\/(entries|comments|questions|notes|requests$|me\/goals|catalog\/pick|catalog\/\d+\/ratings)/;
+  const READER_WRITES = /^\/api\/(yds\/|entries|comments|questions|notes|requests$|me\/goals|catalog\/pick|catalog\/\d+\/ratings)/;
   app.addHook('onRequest', async (req, reply) => {
     if (req.user?.kind === 'manager' && req.method !== 'GET' && req.method !== 'HEAD' && READER_WRITES.test(req.url.split('?')[0])) {
       return reply.code(403).send({ error: 'Grup yonetici hesabi okuma/izleme kaydi tutamaz; kisisel hesabiniza gecin', code: 'MANAGER_READONLY' });
@@ -131,7 +132,7 @@ export async function buildApp({ logger = true } = {}) {
   });
 
   app.get('/api/health', async () => ({ ok: true, time: nowIso() }));
-  for (const r of [adminRoutes, authRoutes, groupRoutes, meRoutes, catalogRoutes, requestRoutes, entryRoutes, socialRoutes, feedRoutes, pushRoutes, extrasRoutes, feedbackRoutes, storyRoutes, postRoutes]) await app.register(r);
+  for (const r of [adminRoutes, authRoutes, groupRoutes, meRoutes, catalogRoutes, requestRoutes, entryRoutes, socialRoutes, feedRoutes, pushRoutes, extrasRoutes, feedbackRoutes, storyRoutes, postRoutes, ydsRoutes]) await app.register(r);
 
   await seedAdmin(db, app.log);
   // Kurator listesi (aranan ama bulunamayan kitaplar): veritabani kismi aninda, kapaklar arka planda. SEED_EXTRA=0 ile kapatilir.

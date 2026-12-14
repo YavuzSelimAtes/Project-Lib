@@ -11,6 +11,7 @@ const Groups = lazy(() => import('./pages/Groups.jsx'));
 const AllHome = lazy(() => import('./pages/AllHome.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const Library = lazy(() => import('./pages/Library.jsx'));
+const Yds = lazy(() => import('./pages/Yds.jsx'));
 import Bell from './Bell.jsx';
 import WhatsNew from './WhatsNew.jsx';
 import AccountMenu from './AccountSwitch.jsx';
@@ -44,6 +45,7 @@ const ACCOUNT_NAV = [
   ['/ben/hedefler', 'Hedefler', (p) => p.startsWith('/ben/hedefler')],
   ['/gruplar', 'Gruplar', (p) => p.startsWith('/gruplar') || p.startsWith('/grup-olustur')],
   ['/library', 'Kitaplık', (p) => p.startsWith('/library')],
+  ['/yds', 'YDS', (p) => p.startsWith('/yds')],
 ];
 
 // Grup icindeyken ayni tek bar grubun sekmelerini tasir
@@ -294,6 +296,7 @@ export default function App() {
           <Route path="/rafim" element={<Navigate to="/ben" replace />} />
           <Route path="/uye/:id" element={<Navigate to="/gruplar" replace />} />
           <Route path="/library" element={<Suspense fallback={<Skeleton h={80} n={3} />}><Library /></Suspense>} />
+          <Route path="/yds/:tab?" element={<Suspense fallback={<Skeleton h={80} n={3} />}><Yds /></Suspense>} />
           <Route path="/kayit" element={<Navigate to="/ben" replace />} />
           <Route path="/grup-olustur" element={<Suspense fallback={<Skeleton h={80} n={3} />}><Register user={user} onLogin={setUser} initialMode="group" /></Suspense>} />
           <Route path="/katil/:token" element={<Suspense fallback={<Skeleton h={80} n={3} />}><Join user={user} onLogin={setUser} /></Suspense>} />
