@@ -51,7 +51,7 @@ export default function Yds() {
   const [cfg, setCfg] = useState(DEFAULT_CFG);
   const [error, setError] = useState(null);
   const [toast, setToast] = useState(null);
-  const undoRef = useRef(null);
+  const histRef = useRef([]); // geri donus gecmisi: sekme degisince de korunur
 
   const load = useCallback(() => {
     setError(null);
@@ -116,7 +116,7 @@ export default function Yds() {
       ) : tab === 'ayarlar' ? (
         <Settings cfg={cfg} saveCfg={saveCfg} S={S} setS={setS} showToast={showToast} />
       ) : (
-        <Study deck={deck} S={S} cfg={cfg} saveCfg={saveCfg} putCard={putCard} showToast={showToast} undoRef={undoRef} />
+        <Study deck={deck} S={S} cfg={cfg} saveCfg={saveCfg} putCard={putCard} showToast={showToast} histRef={histRef} />
       )}
       {toast && (
         <div className="yds-toast" role="status">
@@ -128,7 +128,8 @@ export default function Yds() {
   );
 }
 
-function Study({ deck, S, cfg, saveCfg, putCard, showToast, undoRef }) {
+function Study({ deck, S, cfg, saveCfg, putCard, showToast, histRef }) {
+  const [histN, setHistN] = useState(histRef.current.length);
   const [cur, setCur] = useState(null); // { w, dir }
   const [shown, setShown] = useState(false);
   const [tick, setTick] = useState(0);
@@ -158,26 +159,41 @@ function Study({ deck, S, cfg, saveCfg, putCard, showToast, undoRef }) {
     if (cur.dir === 'en' ? !shown : shown) say(cur.w.en);
   }, [cur, shown, cfg.auto]);
 
+  // Son islemler yigini (en fazla 50): "Onceki kelime" en sondakini geri alir ve o karti tekrar gosterir
+  const push = useCallback((e) => {
+    histRef.current = [...histRef.current.slice(-49), e];
+    setHistN(histRef.current.length);
+  }, [histRef]);
+  const back = useCallback(() => {
+    const e = histRef.current[histRef.current.length - 1];
+    if (!e) return;
+    histRef.current = histRef.current.slice(0, -1);
+    setHistN(histRef.current.length);
+    putCard(e.w.id, e.prev || null, false);
+    setCur({ w: e.w, dir: e.dir });
+    setShown(e.shown);
+  }, [histRef, putCard]);
+
   const grade = useCallback((g) => {
     if (!cur || !shown) return;
     const { w } = cur, prev = S[w.id], now = Date.now();
     const next = sched(prev, g, now);
     putCard(w.id, next, true);
-    undoRef.current = () => { putCard(w.id, prev || null, false); setCur({ w, dir: cur.dir }); setShown(true); };
+    push({ w, dir: cur.dir, prev, shown: true });
     setShown(false);
     setCur(null);
-    showToast(`${GRADES[g - 1][0]} · sonraki: ${fmtWait(next.due - now)}`, undoRef.current);
-  }, [cur, shown, S, putCard, showToast, undoRef]);
+    showToast(`${GRADES[g - 1][0]} · sonraki: ${fmtWait(next.due - now)}`, back);
+  }, [cur, shown, S, putCard, showToast, push, back]);
 
   const known = useCallback(() => {
     if (!cur) return;
     const { w } = cur, prev = S[w.id];
     putCard(w.id, { k: 1, u: Date.now() }, false);
-    undoRef.current = () => { putCard(w.id, prev || null, false); setCur({ w, dir: cur.dir }); setShown(false); };
+    push({ w, dir: cur.dir, prev, shown: false });
     setShown(false);
     setCur(null);
-    showToast(`“${w.en}” bir daha sorulmayacak`, undoRef.current);
-  }, [cur, S, putCard, showToast, undoRef]);
+    showToast(`“${w.en}” bir daha sorulmayacak`, back);
+  }, [cur, S, putCard, showToast, push, back]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -186,10 +202,11 @@ function Study({ deck, S, cfg, saveCfg, putCard, showToast, undoRef }) {
       else if (shown && ['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); grade(Number(e.key)); }
       else if ((e.key === 'b' || e.key === 'B') && cur) known();
       else if ((e.key === 's' || e.key === 'S') && cur) say(cur.w.en);
+      else if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); back(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cur, shown, grade, known]);
+  }, [cur, shown, grade, known, back]);
 
   const now = Date.now();
   const max = deck[0]?.tot || 1;
@@ -202,6 +219,9 @@ function Study({ deck, S, cfg, saveCfg, putCard, showToast, undoRef }) {
           <span><b className="c-new">{q.nNew}</b> yeni</span>
           <span><b className="c-lrn">{q.nl}</b> öğreniliyor</span>
           <span><b className="c-rev">{q.nr}</b> tekrar</span>
+          <button className="btn small ghost yds-back" onClick={back} disabled={!histN} title="Son işlemi geri al ve önceki kelimeye dön (Z)">
+            ‹ Önceki kelime
+          </button>
         </div>
         <div className="card yds-card">
           {cur ? (
@@ -225,7 +245,7 @@ function Study({ deck, S, cfg, saveCfg, putCard, showToast, undoRef }) {
             </Empty>
           )}
         </div>
-        <p className="small muted yds-keys">Klavye: Boşluk = cevabı göster · 1 Tekrar · 2 Zor · 3 İyi · 4 Kolay · B = biliyorum · S = seslendir</p>
+        <p className="small muted yds-keys">Klavye: Boşluk = cevabı göster · 1 Tekrar · 2 Zor · 3 İyi · 4 Kolay · B = biliyorum · Z = önceki kelime · S = seslendir</p>
       </div>
       <aside className="yds-side">
         <div className="card">

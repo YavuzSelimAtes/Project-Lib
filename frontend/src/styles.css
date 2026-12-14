@@ -1014,3 +1014,5 @@ i[data-style='leather'] { background-image: radial-gradient(rgba(0,0,0,.22) 1px,
 .yds-toast button { border: 0; background: none; color: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; min-height: 32px; }
 @media (max-width: 640px) { .yds-card { min-height: 0; } .yds-face { padding: 18px 12px; } .yds-counts { margin-top: -4px; } }
 @media (min-width: 641px) { .yds-toast { bottom: 24px; } }
+.yds-counts { align-items: center; flex-wrap: wrap; }
+.yds-back { margin-left: auto; }
