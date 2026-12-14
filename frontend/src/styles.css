@@ -1015,4 +1015,8 @@ i[data-style='leather'] { background-image: radial-gradient(rgba(0,0,0,.22) 1px,
 @media (max-width: 640px) { .yds-card { min-height: 0; } .yds-face { padding: 18px 12px; } .yds-counts { margin-top: -4px; } }
 @media (min-width: 641px) { .yds-toast { bottom: 24px; } }
 .yds-counts { align-items: center; flex-wrap: wrap; }
-.yds-back { margin-left: auto; }
+.yds-row2 { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.yds-row2-top { padding: 12px 16px 0; grid-template-columns: auto; }
+.yds-back { min-height: 44px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface-2); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.yds-back:disabled { opacity: .45; cursor: default; }
+.yds-row2 .yds-know { grid-column: auto; }

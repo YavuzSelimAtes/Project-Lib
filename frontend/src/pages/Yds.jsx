@@ -219,15 +219,14 @@ function Study({ deck, S, cfg, saveCfg, putCard, showToast, histRef }) {
           <span><b className="c-new">{q.nNew}</b> yeni</span>
           <span><b className="c-lrn">{q.nl}</b> öğreniliyor</span>
           <span><b className="c-rev">{q.nr}</b> tekrar</span>
-          <button className="btn small ghost yds-back" onClick={back} disabled={!histN} title="Son işlemi geri al ve önceki kelimeye dön (Z)">
-            ‹ Önceki kelime
-          </button>
         </div>
         <div className="card yds-card">
           {cur ? (
             <CardFace cur={cur} c={S[cur.w.id]} shown={shown} max={max} deckKey={cfg.deck} now={now}
-              onShow={() => setShown(true)} onGrade={grade} onKnown={known} />
+              onShow={() => setShown(true)} onGrade={grade} onKnown={known} onBack={histN ? back : null} />
           ) : (
+            <>
+            {histN > 0 && <div className="yds-row2 yds-row2-top"><button className="yds-back" onClick={back}>‹ Önceki kelime</button></div>}
             <Empty icon={q.soon ? '⏳' : '🎉'} title={q.soon ? 'Kısa bir mola' : q.nAll && !q.left ? 'Bugünlük bu kadar' : 'Deste bitti'}>
               {q.soon ? (
                 <>
@@ -243,6 +242,7 @@ function Study({ deck, S, cfg, saveCfg, putCard, showToast, histRef }) {
                 <p>Bu destedeki tüm kartlar öğrenildi. Tekrarlar vakti gelince burada olacak.</p>
               )}
             </Empty>
+            </>
           )}
         </div>
         <p className="small muted yds-keys">Klavye: Boşluk = cevabı göster · 1 Tekrar · 2 Zor · 3 İyi · 4 Kolay · B = biliyorum · Z = önceki kelime · S = seslendir</p>
@@ -273,7 +273,7 @@ function Study({ deck, S, cfg, saveCfg, putCard, showToast, histRef }) {
   );
 }
 
-function CardFace({ cur, c, shown, max, deckKey, now, onShow, onGrade, onKnown }) {
+function CardFace({ cur, c, shown, max, deckKey, now, onShow, onGrade, onKnown, onBack }) {
   const { w, dir } = cur;
   const s = statusOf(c);
   const stLabel = s === 'new' ? 'Yeni' : s === 'l' ? 'Öğreniliyor' : 'Tekrar';
@@ -317,7 +317,10 @@ function CardFace({ cur, c, shown, max, deckKey, now, onShow, onGrade, onKnown }
             </button>
           ))
         )}
-        <button className="yds-know" onClick={onKnown}>Biliyorum, bir daha sorma</button>
+        <div className="yds-row2">
+          <button className="yds-back" onClick={onBack || undefined} disabled={!onBack} title="Son işlemi geri al ve önceki kelimeye dön (Z)">‹ Önceki kelime</button>
+          <button className="yds-know" onClick={onKnown}>Biliyorum, bir daha sorma</button>
+        </div>
       </div>
     </>
   );
