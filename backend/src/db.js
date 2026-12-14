@@ -384,6 +384,23 @@ CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
   value TEXT
 );
+-- YDS kelime tekrari: kart basina aralikli tekrar durumu (state JSON istemcinin). day = kisinin kendi gunune gore son puanladigi gun (liderlik)
+CREATE TABLE IF NOT EXISTS yds_cards (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  card_id TEXT NOT NULL,
+  state TEXT NOT NULL,
+  learned INTEGER NOT NULL DEFAULT 0,
+  known INTEGER NOT NULL DEFAULT 0,
+  day TEXT,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, card_id)
+);
+CREATE INDEX IF NOT EXISTS idx_yds_day ON yds_cards(day);
+CREATE TABLE IF NOT EXISTS yds_settings (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  data TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
 `;
 
 // Eski veritabanlarina sonradan eklenen kolonlar
