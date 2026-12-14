@@ -92,7 +92,7 @@ export function daysUntil(exam, now = Date.now()) {
   return Math.round((parseKey(exam) - todayStart(now)) / DAY);
 }
 
-// Son 7 gunde (ya da calismaya baslayali beri, hangisi kisaysa) gunde ortalama yeni kelime
+// Son 7 gunde (ya da calismaya baslayali beri, hangisi kisaysa) gunde ortalama yeni kelime; span = kac gunluk veri
 export function recentPace(S, now = Date.now()) {
   const t0 = todayStart(now);
   let first = Infinity, n = 0;
@@ -103,9 +103,9 @@ export function recentPace(S, now = Date.now()) {
     if (t < first) first = t;
     if (t > t0 - 7 * DAY) n++;
   }
-  if (first === Infinity) return 0;
+  if (first === Infinity) return { pace: 0, span: 0 };
   const span = Math.min(7, Math.round((t0 - first) / DAY) + 1);
-  return n / span;
+  return { pace: n / span, span };
 }
 
 // Bugunden sinava kadar gunde perDay yeni kelime calisilirsa: kelimeler siklik sirasiyla gelir,
@@ -123,3 +123,19 @@ export function project(deck, S, perDay, days, now = Date.now()) {
   for (let i = 0; i < add; i++) gain += fresh[i].tot;
   return { words: have + add, add, pct: tot ? ((got + gain) / tot) * 100 : 0, all: add >= fresh.length, n: deck.length };
 }
+
+// ÖSYM İngilizce YDS / e-YDS sinav tarihleri (kaynak: osym.gov.tr/Sayfa/SinavTakvimi, 14.12.2026'da kontrol edildi).
+// Yeni yilin takvimi aciklaninca buraya eklenir; gecmis tarihler arayuzde gosterilmez.
+export const OSYM_EXAMS = [
+  ['2026-12-19', 'e-YDS 2026/12 İngilizce'],
+  ['2027-01-16', 'e-YDS 2027/1 İngilizce'],
+  ['2027-02-06', 'e-YDS 2027/2 İngilizce'],
+  ['2027-03-28', '2027-YDS/1'],
+  ['2027-04-24', 'e-YDS 2027/4 İngilizce'],
+  ['2027-06-26', 'e-YDS 2027/6 İngilizce'],
+  ['2027-08-21', 'e-YDS 2027/9 İngilizce'],
+  ['2027-09-25', 'e-YDS 2027/10 İngilizce'],
+  ['2027-10-16', 'e-YDS 2027/11 Farsça/İngilizce'],
+  ['2027-11-21', '2027-YDS/2'],
+  ['2027-12-18', 'e-YDS 2027/12 İngilizce'],
+];

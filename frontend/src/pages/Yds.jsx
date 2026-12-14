@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.js';
 import { Avatar, Empty, ErrorBox, Modal, PageHead, Skeleton, useAsync } from '../ui.jsx';
-import { DECKS, GRADES, daysUntil, deckStats, fmtWait, newToday, project, recentPace, scan, sched, statusOf } from '../ydsSrs.js';
+import { DECKS, GRADES, OSYM_EXAMS, daysUntil, deckStats, fmtWait, newToday, project, recentPace, scan, sched, statusOf } from '../ydsSrs.js';
 
 const TABS = [['', 'Çalış'], ['liste', 'Liste'], ['liderlik', 'Liderlik'], ['ayarlar', 'Ayarlar']];
 const DEFAULT_CFG = { deck: '1', newPer: 20, dir: 'en', auto: '0' };
@@ -278,17 +278,42 @@ const fmtPct = (p) => (p < 10 ? p.toFixed(1).replace('.', ',') : String(Math.rou
 const fmtExam = (d) => new Date(d + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
+// Sinav secimi: ÖSYM'nin YDS / e-YDS tarihlerinden biri ya da elle girilen tarih
+function ExamPick({ cfg, saveCfg, onDone }) {
+  const today = localToday();
+  const list = OSYM_EXAMS.filter(([d]) => d >= today);
+  const inList = list.some(([d, n]) => d === cfg.exam && n === cfg.examName);
+  const [custom, setCustom] = useState(!!cfg.exam && !inList);
+  const pick = (v) => {
+    if (v === 'custom') { setCustom(true); return; }
+    if (!v) { saveCfg({ exam: null, examName: null }); setCustom(false); return; }
+    const [d, n] = list[Number(v)];
+    setCustom(false);
+    saveCfg({ exam: d, examName: n });
+    onDone?.();
+  };
+  const sel = custom ? 'custom' : inList ? String(list.findIndex(([d, n]) => d === cfg.exam && n === cfg.examName)) : '';
+  return (
+    <div className="yds-exam-pick">
+      <select value={sel} onChange={(e) => pick(e.target.value)} aria-label="ÖSYM sınavı">
+        <option value="">Sınav seç…</option>
+        {list.map(([d, n], i) => <option key={d + n} value={i}>{n} · {fmtExam(d)} ({daysUntil(d)} gün)</option>)}
+        <option value="custom">Başka bir tarih gir</option>
+      </select>
+      {custom && (
+        <input type="date" min={today} value={cfg.exam || ''} aria-label="Sınav tarihi"
+          onChange={(e) => { saveCfg({ exam: e.target.value || null, examName: null }); if (e.target.value) onDone?.(); }} />
+      )}
+      <span className="small muted">Tarihler ÖSYM sınav takviminden alındı. Başvurudan önce <a href="https://www.osym.gov.tr/Sayfa/SinavTakvimi" target="_blank" rel="noreferrer">osym.gov.tr</a>'den kontrol et.</span>
+    </div>
+  );
+}
+
 // Sinav tarihi + "bu hizla sinava kadar" tahmini (kelimeler siklik sirasiyla geldigi icin kapsam hizla artar)
 function ExamPlan({ deck, S, cfg, saveCfg, nowPct }) {
   const [edit, setEdit] = useState(false);
   const days = daysUntil(cfg.exam);
-  const input = (
-    <div className="yds-exam-in">
-      <input type="date" min={localToday()} value={cfg.exam || ''} aria-label="Sınav tarihi"
-        onChange={(e) => { saveCfg({ exam: e.target.value || null }); if (e.target.value) setEdit(false); }} />
-      {cfg.exam && <button className="btn small ghost" onClick={() => { saveCfg({ exam: null }); setEdit(false); }}>Kaldır</button>}
-    </div>
-  );
+  const input = <ExamPick cfg={cfg} saveCfg={saveCfg} onDone={() => setEdit(false)} />;
   if (!cfg.exam || edit) {
     return (
       <div className="card yds-exam">
@@ -308,8 +333,9 @@ function ExamPlan({ deck, S, cfg, saveCfg, nowPct }) {
     );
   }
   const plan = project(deck, S, cfg.newPer, days);
-  const pace = recentPace(S);
-  const paced = pace > 0 && Math.abs(pace - cfg.newPer) >= 1 ? project(deck, S, pace, days) : null;
+  const { pace, span } = recentPace(S);
+  // tek-iki gunluk veriyle hiz yaniltici olur: en az 3 gunluk calisma gerekir
+  const paced = span >= 3 && pace > 0 && Math.abs(pace - cfg.newPer) >= 1 ? project(deck, S, pace, days) : null;
   const Row = ({ label, p }) => (
     <div className="yds-proj">
       <div className="yds-proj-h"><span>{label}</span><b>%{fmtPct(p.pct)}</b></div>
@@ -326,12 +352,12 @@ function ExamPlan({ deck, S, cfg, saveCfg, nowPct }) {
         <div className="yds-big">{days}</div>
         <div>
           <b>gün kaldı</b>
-          <div className="small muted">{fmtExam(cfg.exam)} · <button className="link-btn" onClick={() => setEdit(true)}>değiştir</button></div>
+          <div className="small muted">{cfg.examName ? `${cfg.examName} · ` : ''}{fmtExam(cfg.exam)} · <button className="link-btn" onClick={() => setEdit(true)}>değiştir</button></div>
         </div>
       </div>
       <p className="small">Şu an bu destenin <b>%{fmtPct(nowPct)}</b>'ini biliyorsun. Sınava kadar böyle devam edersen:</p>
       <Row label={`Günde ${cfg.newPer} yeni kelimeyle`} p={plan} />
-      {paced && <Row label={`Son günlerdeki hızınla (günde ~${Math.round(pace)})`} p={paced} />}
+      {paced && <Row label={`Son ${span} gündeki hızınla (günde ~${Math.round(pace)})`} p={paced} />}
       <p className="small muted" style={{ margin: 0 }}>Yüzde, sınavlardaki kelime geçişlerinden kaçını tanıyacağını gösterir. Kelimeler en sık geçenden başladığı için ilk günler daha çok kazandırır.</p>
     </div>
   );
@@ -532,11 +558,11 @@ function Settings({ cfg, saveCfg, S, setS, showToast }) {
           onChange={(e) => saveCfg({ newPer: Math.max(0, Math.min(500, Number(e.target.value) || 0)) })} />
         <span className="small muted">Her gün en fazla bu kadar yeni kelime gelir. Tekrarlar sınırsızdır.</span>
       </label>
-      <label>
+      <div className="yds-exam-pick">
         <b>Sınav tarihi</b>
-        <input type="date" min={localToday()} value={cfg.exam || ''} onChange={(e) => saveCfg({ exam: e.target.value || null })} />
         <span className="small muted">Çalış ekranında sınava kaç gün kaldığını ve bu hızla neyi bileceğini gösterir.</span>
-      </label>
+        <ExamPick cfg={cfg} saveCfg={saveCfg} />
+      </div>
       <label>
         <b>Kart yönü</b>
         <select value={cfg.dir} onChange={(e) => saveCfg({ dir: e.target.value })}>
